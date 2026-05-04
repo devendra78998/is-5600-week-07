@@ -1,7 +1,5 @@
-
 import cuid from 'cuid';
 import * as db from './db';
-
 
 interface ProductUrls {
   regular: string;
@@ -26,7 +24,7 @@ interface ProductTag {
   title: string;
 }
 
-interface ProductDocument extends db.Document {
+export interface ProductDocument extends db.Document {
   _id: string;
   description?: string;
   alt_description?: string;
@@ -38,8 +36,7 @@ interface ProductDocument extends db.Document {
   price?: number;
 }
 
-// Define our Product Model
-const Product = db.model<ProductDocument>('Product', {
+const productSchema = new db.Schema({
   _id: { type: String, default: cuid },
   description: { type: String },
   alt_description: { type: String },
@@ -63,8 +60,10 @@ const Product = db.model<ProductDocument>('Product', {
   tags: [{
     title: { type: String, required: true },
   }],
-  price: { type: Number, required: true }, 
+  price: { type: Number, required: true },
 });
+
+const Product = db.model<ProductDocument>('Product', productSchema);
 
 interface ListOptions {
   offset?: number;
@@ -72,9 +71,6 @@ interface ListOptions {
   tag?: string;
 }
 
-/**
- * List products
- */
 async function list(options: ListOptions = {}): Promise<ProductDocument[]> {
   const { offset = 0, limit = 25, tag } = options;
 
@@ -88,26 +84,17 @@ async function list(options: ListOptions = {}): Promise<ProductDocument[]> {
 
   return Product.find(query)
     .skip(offset)
-    .limit(limit);
+    .limit(limit) as unknown as ProductDocument[];
 }
 
-/**
- * Get a single product
- */
 async function get(_id: string): Promise<ProductDocument | null> {
-  return Product.findById(_id);
+  return Product.findById(_id) as unknown as ProductDocument | null;
 }
 
-/**
- * Create a product
- */
 async function create(fields: Partial<ProductDocument>): Promise<ProductDocument> {
-  return Product.create(fields);
+  return Product.create(fields) as unknown as ProductDocument;
 }
 
-/**
- * Edit a product
- */
 async function edit(_id: string, change: Partial<ProductDocument>): Promise<ProductDocument | null> {
   const product = await get(_id);
   if (!product) return null;
@@ -119,14 +106,11 @@ async function edit(_id: string, change: Partial<ProductDocument>): Promise<Prod
   return product.save();
 }
 
-/**
- * Delete a product
- */
 async function remove(_id: string): Promise<ProductDocument | null> {
   const product = await get(_id);
   if (!product) return null;
   
-  await product.remove();
+  await product.deleteOne();
   return product;
 }
 
@@ -135,5 +119,5 @@ export {
   get,
   create,
   edit,
-  remove as destroy
+  remove
 };
